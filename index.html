@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard KPI RM</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#f5f5f0;--sur:#fff;--sur2:#f0efe8;--bdr:rgba(0,0,0,.10);--bdr2:rgba(0,0,0,.18);
+  --txt:#1a1a1a;--txt2:#555;--txt3:#888;--blue:#1d4ed8;--green:#059669;--red:#dc2626;--amber:#d97706;--r:12px;--rs:8px}
+body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--txt);padding:16px;font-size:14px}
+.g4{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+@media(max-width:600px){.g2{grid-template-columns:1fr}}
+.card{background:var(--sur);border:0.5px solid var(--bdr);border-radius:var(--r);padding:14px;margin-bottom:12px}
+.mc{background:var(--sur2);border-radius:var(--rs);padding:11px;text-align:center}
+.mcl{font-size:10px;color:var(--txt3);margin-bottom:3px;text-transform:uppercase;letter-spacing:.4px}
+.mcv{font-size:20px;font-weight:600}
+.mcs{font-size:10px;color:var(--txt3);margin-top:2px}
+.good{color:var(--green)}.bad{color:var(--red)}.warn{color:var(--amber)}
+.st{font-size:12px;font-weight:600;color:var(--txt2);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.badge{display:inline-block;padding:2px 7px;border-radius:20px;font-size:11px;font-weight:600}
+.bg{background:#d1fae5;color:#065f46}.br{background:#fee2e2;color:#991b1b}
+.ba{background:#fef3c7;color:#92400e}.bb{background:#dbeafe;color:#1e40af}
+.tabs{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap}
+.tab{padding:7px 13px;border-radius:20px;border:0.5px solid var(--bdr2);background:var(--sur);cursor:pointer;font-size:12px;color:var(--txt2);transition:all .15s}
+.tab.active{background:var(--blue);color:#fff;border-color:var(--blue);font-weight:600}
+.page{display:none}.page.active{display:block}
+.rmsel{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.rmb{padding:5px 12px;border-radius:16px;border:0.5px solid var(--bdr2);background:var(--sur);cursor:pointer;font-size:12px;color:var(--txt2)}
+.rmb.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+.rm-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:0.5px solid var(--bdr)}
+.rm-row:last-child{border-bottom:none}
+.av{border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;flex-shrink:0}
+.pb{height:5px;border-radius:3px;background:var(--bdr);margin-top:4px;overflow:hidden}
+.pf{height:100%;border-radius:3px}
+.ind{padding:9px 11px;border-radius:var(--rs);margin-bottom:8px;border-left:3px solid}
+.il{background:#eff6ff;border-color:#3b82f6}.ig{background:#fff7ed;border-color:#f97316}
+.ab{border-radius:var(--rs);padding:9px 11px;margin-bottom:7px;display:flex;gap:9px;align-items:flex-start}
+.ar{background:#fee2e2;border:0.5px solid #fca5a5}
+.aw{background:#fef3c7;border:0.5px solid #fcd34d}
+.ag{background:#d1fae5;border:0.5px solid #6ee7b7}
+.nb{font-size:11px;background:#f0f9ff;border:0.5px solid #bae6fd;border-radius:var(--rs);padding:7px 11px;margin-bottom:12px;color:#0369a1;line-height:1.5}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;padding:7px 6px;border-bottom:0.5px solid var(--bdr2);font-weight:600;color:var(--txt2);font-size:11px}
+td{padding:6px 6px;border-bottom:0.5px solid var(--bdr)}
+.cw{position:relative;width:100%}
+.sim-rm{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:0.5px solid var(--bdr)}
+.sim-rm:last-child{border-bottom:none}
+input[type=range]{width:100%;accent-color:var(--blue)}
+select{padding:5px 10px;border-radius:6px;border:0.5px solid var(--bdr2);background:var(--sur);color:var(--txt);font-size:12px;cursor:pointer}
+#loader{display:flex;flex-direction:column;align-items:center;justify-content:center;height:60vh;gap:14px}
+.spin{width:36px;height:36px;border:3px solid var(--bdr);border-top-color:var(--blue);border-radius:50%;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+#errbox{display:none;background:#fee2e2;border:0.5px solid #fca5a5;border-radius:var(--rs);padding:14px;text-align:center;margin-bottom:12px}
+</style>
+</head>
+<body>
+
+<div id="loader">
+  <div class="spin"></div>
+  <div style="font-size:13px;color:#555">Memuat data dari Google Sheet...</div>
+</div>
+<div id="errbox">
+  <i class="ti ti-alert-circle" style="font-size:22px;color:#dc2626"></i>
+  <div style="margin-top:6px;font-weight:600">Gagal memuat data</div>
+  <div id="errmsg" style="font-size:12px;color:#555;margin-top:4px"></div>
+  <button onclick="loadData()" style="margin-top:10px;padding:6px 14px;border-radius:8px;border:none;background:#1d4ed8;color:#fff;cursor:pointer;font-size:12px">Coba Lagi</button>
+</div>
+
+<div id="dash" style="display:none">
+  <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:4px;flex-wrap:wrap;gap:8px">
+    <div>
+      <div style="font-size:19px;font-weight:700"><i class="ti ti-chart-bar" style="vertical-align:-2px;margin-right:6px;color:#1d4ed8"></i>Dashboard KPI RM</div>
+      <div id="lastupd" style="font-size:11px;color:var(--txt3);margin-top:2px">—</div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <span class="badge bb" id="datadate">—</span>
+      <button onclick="loadData()" style="padding:6px 12px;border-radius:8px;border:0.5px solid #ccc;background:#fff;cursor:pointer;font-size:11px;display:flex;align-items:center;gap:4px"><i class="ti ti-refresh"></i> Refresh</button>
+    </div>
+  </div>
+  <div class="nb" style="margin-top:10px"><i class="ti ti-info-circle"></i> <strong>Logika %:</strong> OS/NCC/CC — realisasi &gt; RKA = baik. &nbsp;|&nbsp; SML &amp; NPL — realisasi &lt; RKA = baik (rumus: RKA ÷ Realisasi × 100).</div>
+  <div class="tabs">
+    <button class="tab active" onclick="sp('overview',this)"><i class="ti ti-layout-dashboard"></i> Overview</button>
+    <button class="tab" onclick="sp('trend',this)"><i class="ti ti-trending-up"></i> Tren Bulanan</button>
+    <button class="tab" onclick="sp('sim',this)"><i class="ti ti-calculator"></i> Simulasi Gap</button>
+    <button class="tab" onclick="sp('rm-detail',this)"><i class="ti ti-user-circle"></i> Detail RM</button>
+    <button class="tab" onclick="sp('quality',this)"><i class="ti ti-shield-check"></i> Kualitas Kredit</button>
+    <button class="tab" onclick="sp('indicators',this)"><i class="ti ti-radar"></i> Lagging &amp; Leading</button>
+  </div>
+
+  <!-- OVERVIEW -->
+  <div id="page-overview" class="page active">
+    <div class="g4" id="ov-met"></div>
+    <div class="card">
+      <div class="st"><i class="ti ti-chart-bar"></i> Total OS: Realisasi vs RKA per RM (Juta)</div>
+      <div style="display:flex;gap:14px;font-size:11px;color:#888;margin-bottom:8px">
+        <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#3b82f6cc;margin-right:4px"></span>Realisasi</span>
+        <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:rgba(0,0,0,.1);margin-right:4px"></span>RKA</span>
+      </div>
+      <div class="cw" style="height:240px"><canvas id="cOS" role="img" aria-label="OS vs RKA per RM"></canvas></div>
+    </div>
+    <div class="g2">
+      <div class="card"><div class="st"><i class="ti ti-users"></i> Ranking RM — Total OS</div><div id="ranking"></div></div>
+      <div class="card"><div class="st"><i class="ti ti-target"></i> % OS vs RKA</div><div class="cw" style="height:200px"><canvas id="cRadar" role="img" aria-label="Radar OS %"></canvas></div></div>
+    </div>
+  </div>
+
+  <!-- TREN -->
+  <div id="page-trend" class="page">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap">
+      <label style="font-size:12px;font-weight:600">KPI:</label>
+      <select id="tKpi" onchange="renderTrend()">
+        <option value="os">Total OS</option><option value="ncc">NCC OS</option>
+        <option value="cc">CC OS</option><option value="sml">SML</option><option value="npl">NPL</option>
+      </select>
+      <label style="font-size:12px;font-weight:600;margin-left:8px">RM:</label>
+      <select id="tView" onchange="renderTrend()"></select>
+    </div>
+    <div class="card"><div class="st"><i class="ti ti-chart-line"></i> Tren Bulanan</div><div class="cw" style="height:280px"><canvas id="cTrend" role="img" aria-label="Tren bulanan"></canvas></div></div>
+    <div class="card"><div class="st"><i class="ti ti-arrow-narrow-right"></i> Delta Perubahan Bulanan</div><div class="cw" style="height:220px"><canvas id="cDelta" role="img" aria-label="Delta bulanan"></canvas></div></div>
+    <div class="card"><div class="st"><i class="ti ti-table"></i> Tabel Tren per RM</div><div id="tTbl"></div></div>
+  </div>
+
+  <!-- SIMULASI -->
+  <div id="page-sim" class="page">
+    <div class="nb"><i class="ti ti-calculator"></i> Simulasi gap yang harus ditutup. Geser slider untuk mengubah skenario.</div>
+    <div class="card">
+      <div class="st"><i class="ti ti-adjustments"></i> Parameter Simulasi</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <div>
+          <label style="font-size:12px;color:#888">Hari kerja tersisa bulan ini</label>
+          <div style="display:flex;align-items:center;gap:10px;margin-top:6px">
+            <input type="range" min="1" max="15" value="5" id="slDays" step="1" oninput="renderSim()">
+            <span id="lblDays" style="font-size:14px;font-weight:600;min-width:20px">5</span>
+            <span style="font-size:12px;color:#888">hari</span>
+          </div>
+        </div>
+        <div>
+          <label style="font-size:12px;color:#888">Target pencapaian OS (%)</label>
+          <div style="display:flex;align-items:center;gap:10px;margin-top:6px">
+            <input type="range" min="90" max="105" value="100" id="slTgt" step="1" oninput="renderSim()">
+            <span id="lblTgt" style="font-size:14px;font-weight:600;min-width:24px">100</span>
+            <span style="font-size:12px;color:#888">%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card"><div class="st"><i class="ti ti-trending-up"></i> Gap OS per RM</div><div class="cw" style="height:200px"><canvas id="cSim" role="img" aria-label="Gap simulasi OS"></canvas></div></div>
+    <div id="simCards"></div>
+    <div class="card">
+      <div class="st"><i class="ti ti-shield-exclamation"></i> Gap SML &amp; NPL yang Harus Diturunkan</div>
+      <table><thead><tr><th>RM</th><th>SML Saat Ini</th><th>RKA SML</th><th>Harus Turun</th><th>NPL Saat Ini</th><th>RKA NPL</th><th>Harus Turun</th></tr></thead><tbody id="simRisk"></tbody></table>
+    </div>
+  </div>
+
+  <!-- DETAIL RM -->
+  <div id="page-rm-detail" class="page"><div class="rmsel" id="rmsel"></div><div id="rmdetail"></div></div>
+
+  <!-- QUALITY -->
+  <div id="page-quality" class="page">
+    <div class="nb"><i class="ti ti-info-circle"></i> SML &amp; NPL: % = RKA ÷ Realisasi × 100. &gt;100% = realisasi &lt; RKA = <strong>baik</strong>. &lt;100% = melampaui RKA = <strong>buruk</strong>.</div>
+    <div class="g4" id="q-met"></div>
+    <div class="g2">
+      <div class="card"><div class="st"><i class="ti ti-alert-triangle"></i> SML per RM vs RKA</div><div class="cw" style="height:190px"><canvas id="cSML" role="img" aria-label="SML vs RKA"></canvas></div></div>
+      <div class="card"><div class="st"><i class="ti ti-circle-x"></i> NPL per RM vs RKA</div><div class="cw" style="height:190px"><canvas id="cNPL" role="img" aria-label="NPL vs RKA"></canvas></div></div>
+    </div>
+    <div class="card"><div class="st"><i class="ti ti-table"></i> Tabel Kualitas Kredit</div>
+      <table><thead><tr><th>RM</th><th>SML Real.</th><th>SML RKA</th><th>SML %</th><th>NPL Real.</th><th>NPL RKA</th><th>NPL %</th><th>Status</th></tr></thead><tbody id="qtbl"></tbody></table>
+    </div>
+  </div>
+
+  <!-- INDICATORS -->
+  <div id="page-indicators" class="page">
+    <div class="g2">
+      <div class="card"><div class="st" style="color:#f97316"><i class="ti ti-history"></i> Lagging Indicators</div>
+        <p style="font-size:11px;color:#888;margin-bottom:10px">Hasil yang sudah terjadi — cermin kinerja masa lalu</p>
+        <div id="lagging"></div></div>
+      <div class="card"><div class="st" style="color:#3b82f6"><i class="ti ti-rocket"></i> Leading Indicators</div>
+        <p style="font-size:11px;color:#888;margin-bottom:10px">Aktivitas pendorong — prediksi kinerja masa depan</p>
+        <div id="leading"></div></div>
+    </div>
+    <div class="card"><div class="st"><i class="ti ti-list-check"></i> Rekomendasi Aksi per RM</div><div id="actions"></div></div>
+  </div>
+</div>
+
+<script>
+// ─────────────────────────────────────────────────────────
+// CONFIG — URL CSV Google Sheet (sudah di-publish)
+// ─────────────────────────────────────────────────────────
+const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTDX6AHTNjk66OSWRHO73dy3aBWFw9e2gJYfFAuETfN64XAVaZR23vIEROso-5Mp0OnHVAyOumQBxle/pub?gid=0&single=true&output=csv";
+
+// ─────────────────────────────────────────────────────────
+// KONSTANTA TAMPILAN
+// ─────────────────────────────────────────────────────────
+const CLR=['#3b82f6','#8b5cf6','#10b981','#f97316'];
+const AVB=['#dbeafe','#ede9fe','#d1fae5','#ffedd5'];
+const AVC=['#1e40af','#4c1d95','#065f46','#9a3412'];
+const INI=['RW','MI','RU','HS'];
+const SHORT=['Resita','Iqbal','Rusdi','Hendik'];
+const MONTHS=['Mar','Apr','Mei'];
+const RM_FULL=['RESITA WIDAYANTI','MUHAMMAD IQBAL','RUSDI','HENDIK SALIM'];
+// Keyword pencarian baris di CSV (huruf kecil, partial match)
+const RM_KEY=['resita','muhammad iqbal','rusdi','hendik'];
+
+let D=null, CI={};
+
+// ─────────────────────────────────────────────────────────
+// PARSER CSV
+// Struktur sheet yang diharapkan (berdasarkan data aktual):
+//   Kolom 0 : KETERANGAN (nama baris / emoji label)
+//   Kolom 1 : POSISI Mar-26
+//   Kolom 2 : POSISI Apr-26
+//   Kolom 3 : REALISASI (tanggal, mis. 25/05/2026)
+//   Kolom 4 : KOMITMEN RM
+//   Kolom 5 : RKA MEI
+//   Kolom 8 : % RKA MEI (tidak dipakai — kita hitung sendiri)
+// ─────────────────────────────────────────────────────────
+function parseCSV(csvText){
+  const {data:rows} = Papa.parse(csvText.trim(), {skipEmptyLines:true});
+
+  // Struktur kolom yang benar (dari data aktual):
+  // 0 = KETERANGAN
+  // 1 = Mar-26     (POSISI)
+  // 2 = Apr-26     (POSISI)
+  // 3 = Mei 2026   (KOMITMEN RM)
+  // 4 = 25/05/2026 (REALISASI — ini yang dipakai sebagai "mei")
+  // 5 = RKA MEI
+  // 6 = DELTA Apr-26
+  // 7 = DELTA KOMITMEN
+  // 8 = DELTA RKA MEI
+  // 9 = % RKA MEI
+  const COL = { mar:1, apr:2, komitmen:3, real:4, rka:5 };
+
+  // Bersihkan nilai: hapus ▼ ▲ . (ribuan) ganti , → . lalu parse float
+  function n(v){
+    if(v===undefined||v===null||v==='') return 0;
+    const s = v.toString()
+      .replace(/[▼▲\s]/g,'')   // hapus panah dan spasi
+      .replace(/\./g,'')         // hapus titik ribuan
+      .replace(',','.');         // ganti koma desimal → titik
+    const x = parseFloat(s);
+    return isNaN(x) ? 0 : Math.abs(x);
+  }
+
+  // Cari index baris berdasarkan substring kolom-0
+  function ri(kw){ return rows.findIndex(r=>r[0]&&r[0].includes(kw)); }
+
+  // Ambil 4 baris RM setelah landmark, cocokkan ke RM_KEY
+  function rmBlock(idx){
+    const blk=[null,null,null,null];
+    if(idx<0) return blk;
+    for(let k=1;k<=6;k++){
+      const row=rows[idx+k];
+      if(!row||!row[0]) continue;
+      const lbl=row[0].toLowerCase();
+      RM_KEY.forEach((key,i)=>{ if(lbl.includes(key)) blk[i]=row; });
+    }
+    return blk;
+  }
+
+  // Cari landmark dengan beberapa variasi teks (emoji bisa berubah encoding di CSV)
+  function riAny(...keywords){
+    for(const kw of keywords){
+      const idx=rows.findIndex(r=>r[0]&&r[0].toString().includes(kw));
+      if(idx>=0) return idx;
+    }
+    return -1;
+  }
+
+  const iNCC = riAny('NCC','ncc');
+  const iCC  = riAny('💎 CC','💎CC','CC\t');
+  const iTOS = riAny('TOTAL OS','Total OS','total os','⚡');
+  const iSML = riAny('⚠️ SML','⚠️SML','SML\t','SML,');
+  const iNPL = riAny('🔴 NPL','🔴NPL','NPL\t','NPL,');
+
+  console.log('Landmark rows → NCC:',iNCC,' CC:',iCC,' TOS:',iTOS,' SML:',iSML,' NPL:',iNPL);
+
+  // Fallback: cari berdasarkan posisi relatif jika emoji tidak cocok
+  // Urutan di sheet: NCC(+RM×4) → CC(+RM×4) → TOTAL OS(+RM×4) → SML(+RM×4) → NPL(+RM×4)
+  // Dengan baris header di atas, posisi kira-kira:
+  // row 0: judul, row 1: header col, row 2: header tanggal, row 3: OUTSTANDING
+  // row 4: NCC total, row 5-8: RM NCC
+  // row 9: CC total, row 10-13: RM CC
+  // row 14: TOTAL OS total, row 15-18: RM OS
+  // row 19: SML total, row 20-23: RM SML
+  // row 24: NPL total, row 25-28: RM NPL
+  function fallbackBlock(expectedRow){
+    const blk=[null,null,null,null];
+    for(let k=1;k<=5;k++){
+      const row=rows[expectedRow+k];
+      if(!row||!row[0]) continue;
+      const lbl=row[0].toLowerCase();
+      RM_KEY.forEach((key,i)=>{ if(lbl.includes(key)) blk[i]=row; });
+    }
+    return blk;
+  }
+
+  // Gunakan landmark yang ditemukan, atau fallback ke posisi hardcoded
+  const ncc = (iNCC>=0) ? rmBlock(iNCC) : fallbackBlock(4);
+  const cc  = (iCC>=0)  ? rmBlock(iCC)  : fallbackBlock(9);
+  const tos = (iTOS>=0) ? rmBlock(iTOS) : fallbackBlock(14);
+  const sml = (iSML>=0) ? rmBlock(iSML) : fallbackBlock(19);
+  const npl = (iNPL>=0) ? rmBlock(iNPL) : fallbackBlock(24);
+
+  function ex(blk, col){ return blk.map(r=>r ? n(r[col]) : 0); }
+
+  // Ambil tanggal realisasi dari header row (kolom 4)
+  let dateLabel = 'Mei 2026';
+  for(let i=0;i<Math.min(6,rows.length);i++){
+    const c=(rows[i][COL.real]||'').toString().trim();
+    if(/\d{1,2}[\/\-]\d{1,2}/.test(c)){ dateLabel=c; break; }
+  }
+
+  // Debug log — lihat di F12 Console
+  console.log('=== PARSER DEBUG ===');
+  console.log('Total rows CSV:', rows.length);
+  rows.slice(0,30).forEach((r,i)=>console.log(`Row ${i}:`, r[0]?.substring(0,40), '| col1:', r[1], '| col4:', r[4], '| col5:', r[5]));
+  console.table({
+    'NCC-Resita': {mar:ex(ncc,COL.mar)[0], apr:ex(ncc,COL.apr)[0], real:ex(ncc,COL.real)[0], rka:ex(ncc,COL.rka)[0]},
+    'CC-Iqbal':   {mar:ex(cc, COL.mar)[1], apr:ex(cc, COL.apr)[1], real:ex(cc, COL.real)[1], rka:ex(cc, COL.rka)[1]},
+    'OS-Rusdi':   {mar:ex(tos,COL.mar)[2], apr:ex(tos,COL.apr)[2], real:ex(tos,COL.real)[2], rka:ex(tos,COL.rka)[2]},
+    'SML-Hendik': {mar:ex(sml,COL.mar)[3], apr:ex(sml,COL.apr)[3], real:ex(sml,COL.real)[3], rka:ex(sml,COL.rka)[3]},
+    'NPL-Resita': {mar:ex(npl,COL.mar)[0], apr:ex(npl,COL.apr)[0], real:ex(npl,COL.real)[0], rka:ex(npl,COL.rka)[0]},
+  });
+  // Nilai yang diharapkan berdasarkan data asli:
+  // NCC-Resita real=100987, rka=114137
+  // CC-Iqbal   real=23287,  rka=14773
+  // OS-Rusdi   real=305864, rka=299578
+  // SML-Hendik real=28085,  rka=3851
+  // NPL-Resita real=8244,   rka=6087
+
+  return {
+    updateDate: dateLabel,
+    os : { mar:ex(tos,COL.mar), apr:ex(tos,COL.apr), mei:ex(tos,COL.real), komitmen:ex(tos,COL.komitmen), rka:ex(tos,COL.rka) },
+    ncc: { mar:ex(ncc,COL.mar), apr:ex(ncc,COL.apr), mei:ex(ncc,COL.real), komitmen:ex(ncc,COL.komitmen), rka:ex(ncc,COL.rka) },
+    cc : { mar:ex(cc, COL.mar), apr:ex(cc, COL.apr), mei:ex(cc, COL.real), komitmen:ex(cc, COL.komitmen), rka:ex(cc, COL.rka)  },
+    sml: { mar:ex(sml,COL.mar), apr:ex(sml,COL.apr), mei:ex(sml,COL.real), komitmen:ex(sml,COL.komitmen), rka:ex(sml,COL.rka) },
+    npl: { mar:ex(npl,COL.mar), apr:ex(npl,COL.apr), mei:ex(npl,COL.real), komitmen:ex(npl,COL.komitmen), rka:ex(npl,COL.rka) },
+  };
+}
+
+// ─────────────────────────────────────────────────────────
+// LOAD DATA
+// ─────────────────────────────────────────────────────────
+async function fetchCSV() {
+  // Netlify Function — berjalan di server Netlify, tidak ada CORS
+  const resp = await fetch('/.netlify/functions/csv');
+  if (!resp.ok) throw new Error('Netlify Function error: HTTP ' + resp.status);
+  const text = await resp.text();
+  if (!text || text.length < 50) throw new Error('Data kosong dari server.');
+  return text;
+}
+
+async function loadData(){
+  document.getElementById('loader').style.display='flex';
+  document.getElementById('dash').style.display='none';
+  document.getElementById('errbox').style.display='none';
+  Object.values(CI).forEach(c=>{try{c.destroy();}catch(e){}});
+  CI={};
+  try{
+    const csvText = await fetchCSV();
+    D = parseCSV(csvText);
+    buildDashboard();
+    document.getElementById('loader').style.display='none';
+    document.getElementById('dash').style.display='block';
+    document.getElementById('lastupd').textContent='Terakhir diperbarui: '+new Date().toLocaleString('id-ID');
+    document.getElementById('datadate').textContent='Data: '+D.updateDate;
+  }catch(e){
+    document.getElementById('loader').style.display='none';
+    document.getElementById('errbox').style.display='block';
+    document.getElementById('errmsg').textContent=e.message;
+    console.error(e);
+  }
+}
+
+// ─────────────────────────────────────────────────────────
+// HELPERS
+// ─────────────────────────────────────────────────────────
+const pOS  =(r,rka)=>rka>0?r/rka*100:0;
+const pRisk=(r,rka)=>r>0?rka/r*100:0;
+const f1   = v=>(v/1000).toFixed(1);
+const fN   = v=>Math.round(v).toLocaleString('id-ID');
+const cOS  = p=>p>=100?'#059669':p>=90?'#d97706':'#dc2626';
+const cR   = p=>p>=100?'#059669':p>=80?'#d97706':'#dc2626';
+const bOS  = p=>p>=100?'bg':p>=90?'ba':'br';
+const bR   = p=>p>=100?'bg':p>=80?'ba':'br';
+function mkC(id,cfg){if(CI[id]){try{CI[id].destroy();}catch(e){}}CI[id]=new Chart(document.getElementById(id),cfg);return CI[id];}
+
+// ─────────────────────────────────────────────────────────
+// BUILD DASHBOARD
+// ─────────────────────────────────────────────────────────
+function buildDashboard(){
+  buildOverview(); buildTrendUI(); renderTrend(); renderSim(); buildRMDetail(); buildQuality(); buildIndicators();
+}
+
+// ── OVERVIEW ──
+function buildOverview(){
+  const totOS=D.os.mei.reduce((a,b)=>a+b,0),  rkaOS=D.os.rka.reduce((a,b)=>a+b,0);
+  const totNCC=D.ncc.mei.reduce((a,b)=>a+b,0), rkaNCC=D.ncc.rka.reduce((a,b)=>a+b,0);
+  const totCC=D.cc.mei.reduce((a,b)=>a+b,0),   rkaCC=D.cc.rka.reduce((a,b)=>a+b,0);
+  const totSML=D.sml.mei.reduce((a,b)=>a+b,0), rkaSML=D.sml.rka.reduce((a,b)=>a+b,0);
+  const pO=pOS(totOS,rkaOS), pN=pOS(totNCC,rkaNCC), pC=pOS(totCC,rkaCC), pS=pRisk(totSML,rkaSML);
+
+  document.getElementById('ov-met').innerHTML=`
+    <div class="mc"><div class="mcl">Total OS</div><div class="mcv ${pO>=100?'good':'bad'}">${f1(totOS)} M</div><div class="mcs ${pO>=100?'good':'bad'}">${pO.toFixed(1)}% vs RKA</div></div>
+    <div class="mc"><div class="mcl">NCC OS</div><div class="mcv ${pN>=100?'good':'bad'}">${f1(totNCC)} M</div><div class="mcs ${pN>=100?'good':'bad'}">${pN.toFixed(1)}% vs RKA</div></div>
+    <div class="mc"><div class="mcl">CC OS</div><div class="mcv ${pC>=100?'good':'bad'}">${f1(totCC)} M</div><div class="mcs ${pC>=100?'good':'bad'}">${pC.toFixed(1)}% vs RKA</div></div>
+    <div class="mc"><div class="mcl">SML</div><div class="mcv ${pS>=100?'good':'bad'}">${f1(totSML)} M</div><div class="mcs ${pS>=100?'good':'bad'}">${pS.toFixed(1)}% vs RKA</div></div>`;
+
+  const el=document.getElementById('ranking'); el.innerHTML='';
+  [...RM_FULL.map((r,i)=>({name:r,val:D.os.mei[i],rka:D.os.rka[i],i}))]
+    .sort((a,b)=>b.val-a.val).forEach((rm,rank)=>{
+      const p=pOS(rm.val,rm.rka);
+      el.innerHTML+=`<div class="rm-row">
+        <div class="av" style="width:34px;height:34px;background:${AVB[rm.i]};color:${AVC[rm.i]}">${INI[rm.i]}</div>
+        <div style="flex:1"><div style="font-weight:600;font-size:13px">${rank+1}. ${rm.name}</div>
+          <div style="font-size:11px;color:#888">${fN(rm.val)} jt &nbsp;|&nbsp; <span style="color:${cOS(p)}">${p.toFixed(1)}% RKA</span></div>
+          <div class="pb"><div class="pf" style="width:${Math.min(p,100)}%;background:${cOS(p)}"></div></div></div></div>`;
+    });
+
+  mkC('cOS',{type:'bar',data:{labels:SHORT,datasets:[
+    {label:'Realisasi',data:D.os.mei.map(v=>Math.round(v/1000)),backgroundColor:CLR.map(c=>c+'cc'),borderRadius:4},
+    {label:'RKA',data:D.os.rka.map(v=>Math.round(v/1000)),backgroundColor:'rgba(0,0,0,.09)',borderRadius:4}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{y:{ticks:{callback:v=>v+'M'},grid:{color:'rgba(0,0,0,.05)'}}}}});
+
+  mkC('cRadar',{type:'radar',data:{labels:SHORT,datasets:[
+    {label:'% OS vs RKA',data:D.os.mei.map((v,i)=>+pOS(v,D.os.rka[i]).toFixed(1)),backgroundColor:'rgba(59,130,246,.15)',borderColor:'#3b82f6',pointBackgroundColor:'#3b82f6'},
+    {label:'100%',data:[100,100,100,100],backgroundColor:'rgba(0,0,0,.03)',borderColor:'rgba(0,0,0,.2)',borderDash:[4,4],pointRadius:0}
+  ]},options:{responsive:true,maintainAspectRatio:false,
+    scales:{r:{min:60,max:130,ticks:{stepSize:20},grid:{color:'rgba(0,0,0,.06)'}}},
+    plugins:{legend:{display:false}}}});
+}
+
+// ── TREND ──
+function buildTrendUI(){
+  const s=document.getElementById('tView');
+  s.innerHTML='<option value="all">Semua RM</option>'+SHORT.map((n,i)=>`<option value="${i}">${n}</option>`).join('');
+}
+let tcA=null,tcB=null;
+function renderTrend(){
+  const kpi=document.getElementById('tKpi').value;
+  const view=document.getElementById('tView').value;
+  const data=D[kpi], isR=(kpi==='sml'||kpi==='npl');
+  if(tcA){tcA.destroy();tcA=null;} if(tcB){tcB.destroy();tcB=null;}
+  const idx=view==='all'?[0,1,2,3]:[parseInt(view)];
+  const ds=idx.map(i=>({label:SHORT[i],data:[data.mar[i],data.apr[i],data.mei[i]].map(v=>Math.round(v/1000)),
+    borderColor:CLR[i],backgroundColor:CLR[i]+'22',tension:.35,fill:false,pointRadius:5,pointHoverRadius:7}));
+  if(view==='all'){
+    const avg=Math.round(data.rka.reduce((a,b)=>a+b,0)/4/1000);
+    ds.push({label:'Avg RKA',data:[avg,avg,avg],borderColor:'rgba(0,0,0,.25)',borderDash:[5,4],pointRadius:0,fill:false,tension:0});
+  } else {
+    const rv=Math.round(data.rka[parseInt(view)]/1000);
+    ds.push({label:'RKA',data:[rv,rv,rv],borderColor:'rgba(0,0,0,.25)',borderDash:[5,4],pointRadius:0,fill:false,tension:0});
+  }
+  tcA=new Chart(document.getElementById('cTrend'),{type:'line',data:{labels:MONTHS,datasets:ds},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:true,position:'bottom',labels:{boxWidth:12,font:{size:11}}}},
+      scales:{y:{ticks:{callback:v=>v+'M'},grid:{color:'rgba(0,0,0,.05)'}}}}});
+  const dds=idx.map(i=>({label:SHORT[i],
+    data:[Math.round((data.apr[i]-data.mar[i])/1000),Math.round((data.mei[i]-data.apr[i])/1000)],
+    backgroundColor:[CLR[i]+'99',CLR[i]+'cc'],borderRadius:4}));
+  tcB=new Chart(document.getElementById('cDelta'),{type:'bar',data:{labels:['Apr vs Mar','Mei vs Apr'],datasets:dds},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:true,position:'bottom',labels:{boxWidth:12,font:{size:11}}}},
+      scales:{y:{ticks:{callback:v=>(v>=0?'+':'')+v+'M'},grid:{color:'rgba(0,0,0,.05)'}},x:{ticks:{autoSkip:false}}}}});
+  let tbl=`<table><thead><tr><th>RM</th><th>Mar</th><th>Apr</th><th>Mei (Real.)</th><th>RKA</th><th>Δ Mar→Apr</th><th>Δ Apr→Mei</th><th>% RKA</th></tr></thead><tbody>`;
+  idx.forEach(i=>{
+    const d1=data.apr[i]-data.mar[i],d2=data.mei[i]-data.apr[i];
+    const p=isR?pRisk(data.mei[i],data.rka[i]):pOS(data.mei[i],data.rka[i]);
+    tbl+=`<tr><td><strong>${RM_FULL[i]}</strong></td><td>${fN(data.mar[i])}</td><td>${fN(data.apr[i])}</td>
+      <td>${fN(data.mei[i])}</td><td>${fN(data.rka[i])}</td>
+      <td style="color:${d1>=0?'#059669':'#dc2626'}">${d1>=0?'+':''}${fN(d1)}</td>
+      <td style="color:${d2>=0?'#059669':'#dc2626'}">${d2>=0?'+':''}${fN(d2)}</td>
+      <td><span class="badge ${isR?bR(p):bOS(p)}">${p.toFixed(1)}%</span></td></tr>`;
+  });
+  document.getElementById('tTbl').innerHTML=tbl+'</tbody></table>';
+}
+
+// ── SIMULASI ──
+function renderSim(){
+  if(!D) return;
+  const days=parseInt(document.getElementById('slDays').value);
+  const tgt=parseInt(document.getElementById('slTgt').value);
+  document.getElementById('lblDays').textContent=days;
+  document.getElementById('lblTgt').textContent=tgt;
+  const gaps=RM_FULL.map((_,i)=>{
+    const need=Math.round(D.os.rka[i]*tgt/100), gap=Math.max(0,need-D.os.mei[i]);
+    return {gap,need,perDay:days>0?Math.round(gap/days):gap,cur:D.os.mei[i],rka:D.os.rka[i]};
+  });
+  mkC('cSim',{type:'bar',data:{labels:SHORT,datasets:[
+    {label:'Realisasi',data:gaps.map(g=>Math.round(g.cur/1000)),backgroundColor:CLR.map(c=>c+'99'),borderRadius:4},
+    {label:'Gap ke target',data:gaps.map(g=>Math.round(g.gap/1000)),backgroundColor:gaps.map(g=>g.gap>0?'#ef444499':'#10b98133'),borderRadius:4}
+  ]},options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:true,position:'bottom',labels:{boxWidth:12,font:{size:11}}}},
+    scales:{x:{stacked:true},y:{stacked:true,ticks:{callback:v=>v+'M'}}}}});
+  document.getElementById('simCards').innerHTML=`<div class="card">
+    <div class="st"><i class="ti ti-user-check"></i> Rincian per RM — target ${tgt}% RKA, ${days} hari tersisa</div>
+    ${RM_FULL.map((rm,i)=>{const g=gaps[i],ok=g.gap===0;
+      return `<div class="sim-rm">
+        <div class="av" style="width:34px;height:34px;background:${AVB[i]};color:${AVC[i]}">${INI[i]}</div>
+        <div style="flex:1"><div style="font-weight:600;font-size:13px">${rm}</div>
+          <div style="font-size:11px;color:#888;margin-top:2px">Realisasi: ${fN(g.cur)} jt &nbsp;|&nbsp; Komitmen: ${fN(D.os.komitmen[i])} jt &nbsp;|&nbsp; RKA: ${fN(g.rka)} jt</div></div>
+        <div style="text-align:right;flex-shrink:0">
+          ${ok?`<span class="badge bg"><i class="ti ti-check"></i> Tercapai</span>`
+            :`<div style="font-size:18px;font-weight:700;color:#dc2626">-${f1(g.gap)}M</div>
+              <div style="font-size:11px;color:#888">${fN(g.perDay)} jt/hari</div>`}
+        </div></div>`;}).join('')}</div>`;
+  let rt='';
+  RM_FULL.forEach((rm,i)=>{
+    const sG=Math.max(0,D.sml.mei[i]-D.sml.rka[i]),nG=Math.max(0,D.npl.mei[i]-D.npl.rka[i]);
+    rt+=`<tr><td><strong>${rm}</strong></td>
+      <td class="${D.sml.mei[i]>D.sml.rka[i]?'bad':''}">${fN(D.sml.mei[i])}</td><td>${fN(D.sml.rka[i])}</td>
+      <td>${sG>0?`<span class="badge br">Turun ${fN(sG)}</span>`:'<span class="badge bg">OK</span>'}</td>
+      <td class="${D.npl.mei[i]>D.npl.rka[i]?'bad':''}">${fN(D.npl.mei[i])}</td><td>${fN(D.npl.rka[i])}</td>
+      <td>${nG>0?`<span class="badge br">Turun ${fN(nG)}</span>`:'<span class="badge bg">OK</span>'}</td></tr>`;
+  });
+  document.getElementById('simRisk').innerHTML=rt;
+}
+
+// ── DETAIL RM ──
+function buildRMDetail(){
+  const s=document.getElementById('rmsel'); s.innerHTML='';
+  RM_FULL.forEach((rm,i)=>{
+    const b=document.createElement('button');
+    b.className='rmb'+(i===0?' active':''); b.textContent=SHORT[i];
+    b.onclick=()=>{document.querySelectorAll('.rmb').forEach(x=>x.classList.remove('active'));b.classList.add('active');renderRM(i);};
+    s.appendChild(b);
+  });
+  renderRM(0);
+}
+function renderRM(i){
+  const osP=pOS(D.os.mei[i],D.os.rka[i]),nP=pOS(D.ncc.mei[i],D.ncc.rka[i]);
+  const cP=pOS(D.cc.mei[i],D.cc.rka[i]),sP=pRisk(D.sml.mei[i],D.sml.rka[i]),nplP=pRisk(D.npl.mei[i],D.npl.rka[i]);
+  document.getElementById('rmdetail').innerHTML=`
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+      <div class="av" style="width:46px;height:46px;font-size:14px;background:${AVB[i]};color:${AVC[i]}">${INI[i]}</div>
+      <div><div style="font-size:15px;font-weight:700">${RM_FULL[i]}</div>
+        <div style="font-size:11px;color:#888">Relationship Manager</div></div>
+      <span class="badge ${bOS(osP)}" style="margin-left:auto">Total OS ${osP.toFixed(1)}% RKA</span>
+    </div>
+    <div class="g4" style="margin-bottom:12px">
+      <div class="mc"><div class="mcl">NCC OS</div><div class="mcv" style="color:${cOS(nP)}">${f1(D.ncc.mei[i])}M</div><div class="mcs">${nP.toFixed(1)}% RKA</div></div>
+      <div class="mc"><div class="mcl">CC OS</div><div class="mcv" style="color:${cOS(cP)}">${f1(D.cc.mei[i])}M</div><div class="mcs">${cP.toFixed(1)}% RKA</div></div>
+      <div class="mc"><div class="mcl">SML</div><div class="mcv" style="color:${cR(sP)}">${f1(D.sml.mei[i])}M</div><div class="mcs">${sP.toFixed(1)}% — ${D.sml.mei[i]<=D.sml.rka[i]?'Baik':'Buruk'}</div></div>
+      <div class="mc"><div class="mcl">NPL</div><div class="mcv" style="color:${cR(nplP)}">${f1(D.npl.mei[i])}M</div><div class="mcs">${nplP.toFixed(1)}% — ${D.npl.mei[i]<=D.npl.rka[i]?'Baik':'Buruk'}</div></div>
+    </div>
+    <div class="card"><div class="st"><i class="ti ti-chart-bar"></i> Realisasi vs RKA — ${SHORT[i]}</div>
+      <div class="cw" style="height:210px"><canvas id="cRM${i}" role="img" aria-label="KPI ${RM_FULL[i]}"></canvas></div></div>`;
+  mkC('cRM'+i,{type:'bar',data:{
+    labels:['NCC OS','CC OS','Total OS','SML','NPL'],
+    datasets:[
+      {label:'Realisasi',data:[D.ncc.mei[i],D.cc.mei[i],D.os.mei[i],D.sml.mei[i],D.npl.mei[i]].map(v=>Math.round(v/1000)),
+        backgroundColor:[cOS(nP)+'cc',cOS(cP)+'cc',cOS(osP)+'cc',cR(sP)+'cc',cR(nplP)+'cc'],borderRadius:4},
+      {label:'RKA',data:[D.ncc.rka[i],D.cc.rka[i],D.os.rka[i],D.sml.rka[i],D.npl.rka[i]].map(v=>Math.round(v/1000)),
+        backgroundColor:'rgba(0,0,0,.09)',borderRadius:4}
+    ]},options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>v+'M'}}}}});
+}
+
+// ── QUALITY ──
+function buildQuality(){
+  const tS=D.sml.mei.reduce((a,b)=>a+b,0),rS=D.sml.rka.reduce((a,b)=>a+b,0);
+  const tN=D.npl.mei.reduce((a,b)=>a+b,0),rN=D.npl.rka.reduce((a,b)=>a+b,0);
+  const tO=D.os.mei.reduce((a,b)=>a+b,0);
+  document.getElementById('q-met').innerHTML=`
+    <div class="mc"><div class="mcl">Total SML</div><div class="mcv bad">${f1(tS)} M</div><div class="mcs bad">RKA: ${f1(rS)} M</div></div>
+    <div class="mc"><div class="mcl">Total NPL</div><div class="mcv bad">${f1(tN)} M</div><div class="mcs bad">RKA: ${f1(rN)} M</div></div>
+    <div class="mc"><div class="mcl">SML / OS</div><div class="mcv bad">${(tS/tO*100).toFixed(1)}%</div><div class="mcs bad">Target &lt;5%</div></div>
+    <div class="mc"><div class="mcl">NPL / OS</div><div class="mcv bad">${(tN/tO*100).toFixed(1)}%</div><div class="mcs bad">Target &lt;2%</div></div>`;
+  mkC('cSML',{type:'bar',data:{labels:SHORT,datasets:[
+    {label:'Realisasi',data:D.sml.mei.map(v=>Math.round(v/1000)),backgroundColor:D.sml.mei.map((v,i)=>v<=D.sml.rka[i]?'#10b981cc':'#ef4444cc'),borderRadius:4},
+    {label:'RKA',data:D.sml.rka.map(v=>Math.round(v/1000)),backgroundColor:'rgba(0,0,0,.09)',borderRadius:4}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>v+'M'}}}}});
+  mkC('cNPL',{type:'bar',data:{labels:SHORT,datasets:[
+    {label:'Realisasi',data:D.npl.mei.map(v=>Math.round(v/1000)),backgroundColor:D.npl.mei.map((v,i)=>v<=D.npl.rka[i]?'#10b981cc':'#ef4444cc'),borderRadius:4},
+    {label:'RKA',data:D.npl.rka.map(v=>Math.round(v/1000)),backgroundColor:'rgba(0,0,0,.09)',borderRadius:4}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>v+'M'}}}}});
+  let tbl='';
+  RM_FULL.forEach((rm,i)=>{
+    const sp=pRisk(D.sml.mei[i],D.sml.rka[i]),np=pRisk(D.npl.mei[i],D.npl.rka[i]);
+    const sb=D.sml.mei[i]>D.sml.rka[i],nb=D.npl.mei[i]>D.npl.rka[i];
+    const ov=(!sb&&!nb)?'green':(sb&&nb)?'red':'amber';
+    tbl+=`<tr><td><strong>${rm}</strong></td>
+      <td class="${sb?'bad':''}">${fN(D.sml.mei[i])}</td><td>${fN(D.sml.rka[i])}</td>
+      <td><span class="badge ${bR(sp)}">${sp.toFixed(1)}% ${sb?'(buruk)':'(baik)'}</span></td>
+      <td class="${nb?'bad':''}">${fN(D.npl.mei[i])}</td><td>${fN(D.npl.rka[i])}</td>
+      <td><span class="badge ${bR(np)}">${np.toFixed(1)}% ${nb?'(buruk)':'(baik)'}</span></td>
+      <td><span class="badge badge-${ov}">${ov==='green'?'Sehat':ov==='red'?'Kritis':'Waspada'}</span></td></tr>`;
+  });
+  document.getElementById('qtbl').innerHTML=tbl;
+}
+
+// ── INDICATORS ──
+function buildIndicators(){
+  document.getElementById('lagging').innerHTML=[
+    {t:'Outstanding NCC di bawah RKA',d:'NCC total masih di bawah target. Perlu percepatan pencairan kredit baru.'},
+    {t:'SML melonjak drastis Mar → Mei',d:'SML naik signifikan. Seluruh RM melampaui batas RKA — sinyal kualitas kredit memburuk.'},
+    {t:'NPL melampaui RKA',d:'NPL masih di atas RKA. 3 dari 4 RM memiliki NPL lebih tinggi dari target.'},
+    {t:'Seluruh RM di bawah komitmen sendiri',d:'Realisasi semua RM di bawah angka komitmen. Gap eksekusi perlu diinvestigasi.'}
+  ].map(l=>`<div class="ind ig"><div style="font-size:12px;font-weight:600;margin-bottom:2px">${l.t}</div><div style="font-size:11px;color:#888;line-height:1.4">${l.d}</div></div>`).join('');
+  document.getElementById('leading').innerHTML=[
+    {t:'Pipeline aplikasi kredit baru',d:'Pantau pengajuan masuk per minggu. Target min. 3 aplikasi/RM/minggu.'},
+    {t:'Kunjungan intensif debitur SML',d:'Setiap debitur SML wajib dikunjungi min. 2x/bulan untuk mencegah eskalasi ke NPL.'},
+    {t:'Monitoring DPD 1–30 hari',d:'Tagihan lewat jatuh tempo 1–30 hari adalah sinyal awal. Tindak sebelum melewati 30 hari.'},
+    {t:'Cross-sell CC ke debitur NCC',d:'Debitur dengan CC+NCC cenderung OS lebih stabil. Dorong penawaran CC aktif.'},
+    {t:'Kecepatan pencairan kredit baru',d:'Identifikasi bottleneck approval. Percepatan 1–2 hari bisa menutup gap OS akhir bulan.'}
+  ].map(l=>`<div class="ind il"><div style="font-size:12px;font-weight:600;margin-bottom:2px">${l.t}</div><div style="font-size:11px;color:#888;line-height:1.4">${l.d}</div></div>`).join('');
+  document.getElementById('actions').innerHTML=[
+    {rm:'RESITA WIDAYANTI',i:0,al:[
+      {t:'ar',ic:'ti-alert-circle',ti:'NCC OS di bawah target — review pipeline aktif',d:'Prioritaskan pencairan kredit NCC yang sudah disetujui namun belum dicairkan.'},
+      {t:'ar',ic:'ti-flame',ti:'SML melampaui RKA — kunjungan intensif diperlukan',d:'Siapkan rencana penanganan per debitur SML dengan target waktu jelas.'},
+      {t:'aw',ic:'ti-trending-up',ti:'Potensi besar cross-sell CC belum dioptimalkan',d:'Tawarkan kartu kredit ke debitur NCC existing segera.'}
+    ]},
+    {rm:'MUHAMMAD IQBAL',i:1,al:[
+      {t:'aw',ic:'ti-target',ti:'Total OS mendekati 100% RKA',d:'Percepat 1 pencairan kredit untuk menutup sisa gap sebelum akhir bulan.'},
+      {t:'ar',ic:'ti-alert-triangle',ti:'SML sangat tinggi — wajib mitigasi segera',d:'Tetapkan rencana mitigasi per debitur SML dan eskalasi jika perlu.'},
+      {t:'ag',ic:'ti-star',ti:'CC OS terbaik — jadikan best practice',d:'Bagikan strategi cross-sell CC yang berhasil ke RM lain.'}
+    ]},
+    {rm:'RUSDI',i:2,al:[
+      {t:'ag',ic:'ti-circle-check',ti:'Total OS melampaui RKA — pertahankan',d:'Jaga tidak ada penurunan OS di bulan berikutnya.'},
+      {t:'ar',ic:'ti-flame',ti:'SML tertinggi — review menyeluruh portofolio',d:'Tetapkan PIC penanganan harian per debitur SML.'},
+      {t:'aw',ic:'ti-chart-line',ti:'NCC OS masih di bawah RKA',d:'Evaluasi debitur NCC yang outstanding-nya menurun. Tawarkan top-up atau perpanjangan.'}
+    ]},
+    {rm:'HENDIK SALIM',i:3,al:[
+      {t:'aw',ic:'ti-percentage',ti:'Total OS ~95% RKA — kejar sebelum tutup bulan',d:'Identifikasi 1–2 aplikasi yang bisa dipercepat proses approvalnya.'},
+      {t:'ar',ic:'ti-alert-triangle',ti:'SML kritis — action plan harian diperlukan',d:'Wajib ada penagihan intensif harian. Eskalasi ke pimpinan jika diperlukan.'},
+      {t:'ag',ic:'ti-arrow-up',ti:'CC OS di atas target — pertahankan',d:'Teruskan strategi CC yang berhasil dan dorong utilisasi limit existing.'}
+    ]}
+  ].map(a=>`<div style="margin-bottom:14px">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:7px">
+      <div class="av" style="width:30px;height:30px;font-size:11px;background:${AVB[a.i]};color:${AVC[a.i]}">${INI[a.i]}</div>
+      <strong style="font-size:13px">${a.rm}</strong></div>
+    ${a.al.map(al=>`<div class="ab ${al.t}"><i class="ti ${al.ic}" style="font-size:15px;margin-top:1px;flex-shrink:0"></i>
+      <div><div style="font-size:12px;font-weight:600;margin-bottom:2px">${al.ti}</div>
+      <div style="font-size:11px;color:#555;line-height:1.5">${al.d}</div></div></div>`).join('')}
+  </div>`).join('');
+}
+
+// ── PAGE SWITCH ──
+function sp(id,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ── START ──
+loadData();
+</script>
+</body>
+</html>
